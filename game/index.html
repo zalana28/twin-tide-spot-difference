@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Tide — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: linear-gradient(160deg, #14102e 0%, #241a4a 55%, #17304a 100%);
+    color: #f4eedd; min-height: 100vh; padding: 14px 18px 12px;
+  }
+  header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 34px; letter-spacing: .5px; }
+  h1 .tide { color: #ffb35c; }
+  .tagline { font-size: 16px; color: #c9c2e8; }
+  .stats {
+    display: flex; align-items: center; gap: 11px; flex-wrap: nowrap;
+    margin: 10px 0 12px; padding: 10px 16px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 14px;
+  }
+  #counter { font-size: 24px; font-weight: 800; color: #7dffb8; white-space: nowrap; }
+  .stat { font-size: 17px; font-weight: 700; background: rgba(0,0,0,.3);
+          padding: 5px 13px; border-radius: 999px; white-space: nowrap; }
+  #timer { color: #ffd166; font-variant-numeric: tabular-nums; }
+  #mistakes { color: #ff9aa5; }
+  #levelName { font-size: 19px; white-space: nowrap; font-weight: 800; color: #ffb35c; }
+  #levelSub { font-size: 13px; white-space: nowrap; color: #b9b2dc; }
+  #pips { display: flex; gap: 5px; margin-left: auto; }
+  .pip { width: 13px; height: 13px; border-radius: 50%;
+         border: 2px solid rgba(255,255,255,.45); background: transparent; }
+  .pip.on { background: #37e08b; border-color: #37e08b; }
+  .boards { position: relative; display: flex; gap: 16px; justify-content: center; }
+  .board { flex: 1 1 0; max-width: 612px; }
+  .board figcaption {
+    text-align: center; font-size: 15px; font-weight: 700; letter-spacing: 2px;
+    color: #b9b2dc; padding: 0 0 6px; text-transform: uppercase;
+  }
+  canvas {
+    width: 100%; height: auto; display: block; border-radius: 12px;
+    border: 3px solid rgba(255,255,255,.28); cursor: crosshair;
+    box-shadow: 0 14px 34px rgba(0,0,0,.45);
+  }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)}
+                     55%{transform:translateX(6px)} 80%{transform:translateX(-3px)} }
+  .shake { animation: shake .32s ease; }
+  #overlay {
+    position: absolute; inset: 27% 29%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; text-align: center;
+    background: rgba(16,12,40,.8); border: 2px solid #37e08b; border-radius: 20px;
+    padding: 26px; z-index: 3;
+  }
+  #overlay[hidden] { display: none; }
+  #overlayTitle { font-size: 31px; white-space: nowrap; }
+  #overlayBody { font-size: 17px; color: #d8d2f2; line-height: 1.45; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  button {
+    font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+    color: #1c1436; background: #ffb35c; border: none; border-radius: 999px;
+    padding: 9px 20px;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .45; cursor: default; }
+  .lvl-btn { background: rgba(255,255,255,.14); color: #f4eedd;
+             border: 1px solid rgba(255,255,255,.3); }
+  .lvl-btn.active { background: #37e08b; color: #07301c; border-color: #37e08b; }
+  #nextBtn { background: #37e08b; color: #07301c; font-size: 18px; padding: 11px 26px; }
+  .message { font-size: 17px; font-weight: 600; color: #d8d2f2; margin-left: 6px; }
+  .message.good { color: #7dffb8; }
+  .message.bad { color: #ff9aa5; }
+  footer { margin-top: 9px; font-size: 13.5px; color: #9d95c4; }
+  kbd { background: rgba(255,255,255,.14); border-radius: 4px; padding: 1px 6px;
+        font-family: inherit; font-size: 12.5px; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🌊 Twin <span class="tide">Tide</span></h1>
+    <span class="tagline">Spot the difference — two harbours, one tide of tricks.</span>
+  </header>
+
+  <div class="stats">
+    <span id="counter">0 of 10 found · 10 remain</span>
+    <span class="stat" id="timer">0:00</span>
+    <span class="stat" id="mistakes">✕ 0 mistakes</span>
+    <span class="stat" id="hints">💡 3 hints</span>
+    <span class="stat" id="score">Score 0</span>
+    <span><span id="levelName">Dusk Harbor</span><br><span id="levelSub"></span></span>
+    <span id="pips"></span>
+  </div>
+
+  <div class="boards">
+    <figure class="board">
+      <figcaption>Harbour A</figcaption>
+      <canvas id="panelL" width="600" height="500"></canvas>
+    </figure>
+    <figure class="board">
+      <figcaption>Harbour B — the twin</figcaption>
+      <canvas id="panelR" width="600" height="500"></canvas>
+    </figure>
+    <div id="overlay" hidden>
+      <div id="overlayTitle"></div>
+      <p id="overlayBody"></p>
+      <button id="nextBtn">Next level →</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="lvl-btn">1 · Dusk</button>
+    <button class="lvl-btn">2 · Dawn Market</button>
+    <button class="lvl-btn">3 · Night Festival</button>
+    <button id="hintBtn">💡 Hint (H)</button>
+    <button id="restartBtn">↻ Restart (R)</button>
+    <button id="soundBtn">🔊 Sound</button>
+    <span class="message" id="message"></span>
+  </div>
+
+  <footer>
+    Click either harbour to mark a difference · <kbd>H</kbd> hint · <kbd>R</kbd> restart ·
+    <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> level · arrow keys + <kbd>Enter</kbd> to play by keyboard,
+    <kbd>Tab</kbd> switches harbour.
+  </footer>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
